@@ -4,6 +4,8 @@
 #' will import the following tables: FN011, FN012, FN022, FN023, FN024, 
 #' FN025, FN026, FN028, FN111, FN112, FN121, FN123, FN124, FN125, FN126,
 #'  and FN127.
+#' Memo fields such as COMMENT1 are read from the table's companion .FPT
+#' file. Missing or unreadable memos are returned as NA.
 #' @param generic_datazip File path to FN DATA.ZIP folder for a creel project
 #' @param convert_dates Optional arguement to not convert dates using `correct_fn2creel_legacy_dates`
 #' @returns Function returns a list of FN tables. If a table is not included
@@ -36,8 +38,10 @@ import_fn_creel <- function(generic_datazip, convert_dates = TRUE) {
   AllTables <- c("FN011", "FN012", "FN022", "FN023", "FN024", "FN025", "FN026", "FN028", "FN111", 
                   "FN112", "FN121", "FN123", "FN124", "FN125", "FN126", "FN127")
   
-  # Create and unzip data to a temp file
-  mytemp <- tempdir()
+  # Keep each project's DBF and FPT files together, even in a series import.
+  mytemp <- tempfile("creel-")
+  dir.create(mytemp)
+  on.exit(unlink(mytemp, recursive = TRUE), add = TRUE)
   unzip(generic_datazip, exdir = mytemp)
   
   # check each table exists
@@ -54,7 +58,7 @@ import_fn_creel <- function(generic_datazip, convert_dates = TRUE) {
       mydbf <- paste(fntable, ".DBF", sep = "")
       mypaths <- file.path(mytemp, mydbf)
       rawdata <- foreign::read.dbf(mypaths, as.is = T)
-      return(rawdata)
+      return(read_creel_memos(rawdata, fntable, mytemp))
     } else {
       usethis::ui_oops(paste0(fntable, " is not available for import"))
     }
@@ -65,9 +69,6 @@ import_fn_creel <- function(generic_datazip, convert_dates = TRUE) {
   names(alldata) <- AllTables
   
   usethis::ui_done("Data has been imported with each table as a list.")
-  
-  # clean up temp files
-  unlink(mytemp)
   
   # remove V0 and ENTRY from all tables
   remove_V0 <- function(tbl_list) {

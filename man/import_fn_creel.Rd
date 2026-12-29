@@ -22,4 +22,6 @@ Project path build is omitted so it must be provided in file path. The function
 will import the following tables: FN011, FN012, FN022, FN023, FN024, 
 FN025, FN026, FN028, FN111, FN112, FN121, FN123, FN124, FN125, FN126,
  and FN127.
+Memo fields such as COMMENT1 are read from the table's companion .FPT
+file. Missing or unreadable memos are returned as NA.
 }
